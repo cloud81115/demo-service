@@ -118,3 +118,9 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_cancel_keeps_items(client: TestClient, order: dict) -> None:
+    response = client.post(f"/orders/{order['id']}/cancel")
+
+    assert response.json()["items"] == order["items"]

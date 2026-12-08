@@ -2,8 +2,13 @@ from datetime import timedelta
 
 import pytest
 
-from app.models import Order, OrderStatus, utc_now
-from app.services import OrderNotCancellable, cancel_order, compute_refund_cents
+from app.models import Order, OrderItem, OrderStatus, utc_now
+from app.services import (
+    OrderNotCancellable,
+    cancel_order,
+    compute_refund_cents,
+    order_total_cents,
+)
 
 
 def _order(total_cents: int, age: timedelta, status: str = OrderStatus.PAID) -> Order:
@@ -56,3 +61,16 @@ def test_cancel_order_rejects_non_paid(status: str) -> None:
     with pytest.raises(OrderNotCancellable):
         cancel_order(order, now=utc_now())
     assert order.refund_cents is None
+
+
+def test_order_total_multiplies_price_by_quantity() -> None:
+    items = [
+        OrderItem(product_name="Desk", unit_price_cents=5_000, quantity=2),
+        OrderItem(product_name="Lamp", unit_price_cents=1_250, quantity=3),
+    ]
+
+    assert order_total_cents(items) == 13_750
+
+
+def test_order_total_of_no_items_is_zero() -> None:
+    assert order_total_cents([]) == 0
