@@ -31,3 +31,17 @@ def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> lis
         .order_by(Order.created_at.desc(), Order.id.desc())
     )
     return list(db.scalars(stmt))
+
+
+@router.get("/{customer_id}/orders/{order_id}", response_model=OrderOut)
+def get_customer_order(
+    customer_id: int, order_id: int, db: Session = Depends(get_db)
+) -> Order:
+    """One order from a customer's order history."""
+    if db.get(Customer, customer_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
+    stmt = select(Order).where(Order.id == order_id).options(selectinload(Order.items))
+    order = db.scalar(stmt)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "order not found")
+    return order
