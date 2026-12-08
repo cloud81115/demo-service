@@ -57,3 +57,20 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_merge_customer_moves_orders(client: TestClient, customer: dict, order: dict) -> None:
+    target = client.post("/customers", json={"name": "Alice B", "email": "ab@example.com"})
+
+    response = client.post(f"/customers/{customer['id']}/merge-into/{target.json()['id']}")
+
+    assert response.status_code == 200
+    orders = client.get(f"/customers/{target.json()['id']}/orders").json()
+    assert [o["id"] for o in orders] == [order["id"]]
+    assert client.get(f"/customers/{customer['id']}/orders").status_code == 404
+
+
+def test_merge_customer_into_itself(client: TestClient, customer: dict) -> None:
+    response = client.post(f"/customers/{customer['id']}/merge-into/{customer['id']}")
+
+    assert response.status_code == 400
