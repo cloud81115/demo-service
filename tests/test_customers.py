@@ -57,3 +57,14 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_get_customer(client: TestClient, customer: dict) -> None:
+    response = client.get(f"/customers/{customer['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == customer
+
+
+def test_get_customer_not_found(client: TestClient) -> None:
+    assert client.get("/customers/999").status_code == 404

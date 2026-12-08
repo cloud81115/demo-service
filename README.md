@@ -17,6 +17,7 @@ uv run pytest
 | Method | Path | Description |
 |---|---|---|
 | POST | `/customers` | Create a customer |
+| GET | `/customers/{id}` | Get a customer |
 | POST | `/orders` | Create an order with items (status `paid`) |
 | GET | `/orders/{id}` | Get an order with its items |
 | GET | `/customers/{id}/orders` | List a customer's orders, newest first |

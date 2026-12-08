@@ -20,6 +20,14 @@ def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> C
     return customer
 
 
+@router.get("/{customer_id}", response_model=CustomerOut)
+def get_customer(customer_id: int, db: Session = Depends(get_db)) -> Customer:
+    customer = db.get(Customer, customer_id)
+    if customer is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
+    return customer
+
+
 @router.get("/{customer_id}/orders", response_model=list[OrderOut])
 def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> list[Order]:
     if db.get(Customer, customer_id) is None:
