@@ -48,3 +48,7 @@ class OrderOut(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     items: list[OrderItemOut]
+
+
+class StoreCreditIn(BaseModel):
+    credit_cents: int = Field(ge=1)

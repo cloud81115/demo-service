@@ -118,3 +118,10 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_apply_store_credit(client: TestClient, order: dict) -> None:
+    response = client.post(f"/orders/{order['id']}/store-credit", json={"credit_cents": 1000})
+
+    assert response.status_code == 200
+    assert response.json()["total_cents"] == order["total_cents"] - 1000
