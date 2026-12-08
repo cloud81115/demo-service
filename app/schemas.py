@@ -23,6 +23,10 @@ class OrderItemIn(BaseModel):
     quantity: int = Field(ge=1)
 
 
+class DiscountIn(BaseModel):
+    percent: int = Field(ge=1, le=100)
+
+
 class OrderCreate(BaseModel):
     customer_id: int
     items: list[OrderItemIn] = Field(min_length=1)
