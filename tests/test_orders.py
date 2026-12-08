@@ -118,3 +118,13 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_list_orders_filters_by_status(client: TestClient, order: dict) -> None:
+    client.post(f"/orders/{order['id']}/cancel")
+
+    paid = client.get("/orders", params={"status": "paid"})
+    cancelled = client.get("/orders", params={"status": "cancelled"})
+
+    assert paid.json() == []
+    assert [o["id"] for o in cancelled.json()] == [order["id"]]

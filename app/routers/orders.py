@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Customer, Order, OrderItem, utc_now
+from app.models import Customer, Order, OrderItem, OrderStatus, utc_now
 from app.schemas import OrderCreate, OrderOut
 from app.services import OrderNotCancellable, cancel_order, order_total_cents
 
@@ -38,6 +38,18 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)) -> Order:
     db.add(order)
     db.commit()
     return order
+
+
+@router.get("", response_model=list[OrderOut])
+def list_orders(
+    status_filter: OrderStatus | None = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+) -> list[Order]:
+    """All orders, newest first, optionally filtered by status."""
+    stmt = select(Order).options(selectinload(Order.items)).order_by(Order.id.desc())
+    if status_filter is not None:
+        stmt = stmt.where(Order.status == status_filter)
+    return list(db.scalars(stmt))
 
 
 @router.get("/{order_id}", response_model=OrderOut)
