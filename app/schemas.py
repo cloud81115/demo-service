@@ -17,6 +17,13 @@ class CustomerOut(BaseModel):
     created_at: datetime
 
 
+class CustomerSummary(BaseModel):
+    customer_id: int
+    order_count: int
+    total_items: int
+    total_spent_cents: int
+
+
 class OrderItemIn(BaseModel):
     product_name: str = Field(min_length=1, max_length=200)
     unit_price_cents: int = Field(ge=0)
