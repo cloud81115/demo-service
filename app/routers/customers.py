@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -29,5 +29,20 @@ def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> lis
         .where(Order.customer_id == customer_id)
         .options(selectinload(Order.items))
         .order_by(Order.created_at.desc(), Order.id.desc())
+    )
+    return list(db.scalars(stmt))
+
+
+@router.get("/search", response_model=list[CustomerOut])
+def search_customers(
+    q: str = Query(min_length=2, max_length=100), db: Session = Depends(get_db)
+) -> list[Customer]:
+    """Customers whose name or email contains `q`, for the support team's lookup box."""
+    pattern = f"%{q}%"
+    stmt = (
+        select(Customer)
+        .where(text("name LIKE :pattern OR email LIKE :pattern").bindparams(pattern=pattern))
+        .order_by(Customer.id)
+        .limit(50)
     )
     return list(db.scalars(stmt))
