@@ -118,3 +118,7 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_cancellation_quote_unknown_order(client: TestClient) -> None:
+    assert client.get("/orders/999/cancellation-quote").status_code == 404

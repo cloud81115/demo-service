@@ -1,11 +1,18 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Customer, Order, OrderItem, utc_now
-from app.schemas import OrderCreate, OrderOut
-from app.services import OrderNotCancellable, cancel_order, order_total_cents
+from app.models import Customer, Order, OrderItem, OrderStatus, utc_now
+from app.schemas import CancellationQuoteOut, OrderCreate, OrderOut
+from app.services import (
+    OrderNotCancellable,
+    cancel_order,
+    compute_refund_cents,
+    order_total_cents,
+)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -54,3 +61,13 @@ def cancel(order_id: int, db: Session = Depends(get_db)) -> Order:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     db.commit()
     return order
+
+
+@router.get("/{order_id}/cancellation-quote", response_model=CancellationQuoteOut)
+def cancellation_quote(order_id: int, db: Session = Depends(get_db)) -> CancellationQuoteOut:
+    """What the customer would get back if they cancelled right now."""
+    order = _get_order_or_404(db, order_id)
+    if order.status != OrderStatus.PAID:
+        raise HTTPException(status.HTTP_409_CONFLICT, "order cannot be cancelled")
+    refund = compute_refund_cents(order, now=datetime.utcnow())
+    return CancellationQuoteOut(order_id=order.id, refund_cents=refund)

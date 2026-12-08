@@ -48,3 +48,8 @@ class OrderOut(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     items: list[OrderItemOut]
+
+
+class CancellationQuoteOut(BaseModel):
+    order_id: int
+    refund_cents: int
