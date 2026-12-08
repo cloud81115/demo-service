@@ -12,8 +12,11 @@ class OrderNotCancellable(Exception):
     pass
 
 
-def order_total_cents(items: list[OrderItem]) -> int:
-    return sum(item.unit_price_cents * item.quantity for item in items)
+def order_total_cents(items: list[OrderItem], discount_percent: int) -> int:
+    """Sum of all items minus a percentage discount, rounded half-up to the nearest cent."""
+    subtotal = sum(item.unit_price_cents * item.quantity for item in items)
+    discount_cents = (subtotal * discount_percent + 50) // 100
+    return subtotal - discount_cents
 
 
 def compute_refund_cents(order: Order, now: datetime) -> int:
