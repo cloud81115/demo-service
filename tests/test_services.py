@@ -3,7 +3,12 @@ from datetime import timedelta
 import pytest
 
 from app.models import Order, OrderStatus, utc_now
-from app.services import OrderNotCancellable, cancel_order, compute_refund_cents
+from app.services import (
+    OrderNotCancellable,
+    cancel_order,
+    compute_refund_cents,
+    is_within_free_window,
+)
 
 
 def _order(total_cents: int, age: timedelta, status: str = OrderStatus.PAID) -> Order:
@@ -56,3 +61,17 @@ def test_cancel_order_rejects_non_paid(status: str) -> None:
     with pytest.raises(OrderNotCancellable):
         cancel_order(order, now=utc_now())
     assert order.refund_cents is None
+
+
+@pytest.mark.parametrize(
+    ("age", "expected"),
+    [
+        (timedelta(hours=23), True),
+        (timedelta(hours=24), True),
+        (timedelta(hours=24, seconds=1), False),
+    ],
+)
+def test_is_within_free_window(age: timedelta, expected: bool) -> None:
+    order = _order(10_000, age=timedelta(0))
+
+    assert is_within_free_window(order, now=order.created_at + age) is expected

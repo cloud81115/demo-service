@@ -16,12 +16,17 @@ def order_total_cents(items: list[OrderItem]) -> int:
     return sum(item.unit_price_cents * item.quantity for item in items)
 
 
+def is_within_free_window(order: Order, now: datetime) -> bool:
+    """True if the order can still be cancelled with a full refund."""
+    return now - order.created_at <= FREE_CANCELLATION_WINDOW
+
+
 def compute_refund_cents(order: Order, now: datetime) -> int:
     """Full refund inside the free window; otherwise charge a percentage fee.
 
     The fee is rounded half-up to the nearest cent using integer arithmetic.
     """
-    if now - order.created_at <= FREE_CANCELLATION_WINDOW:
+    if is_within_free_window(order, now):
         return order.total_cents
     fee_cents = (order.total_cents * CANCELLATION_FEE_PERCENT + 50) // 100
     return order.total_cents - fee_cents
