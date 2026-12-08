@@ -57,3 +57,15 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_list_customer_orders_created_after(
+    client: TestClient, customer: dict, order: dict
+) -> None:
+    url = f"/customers/{customer['id']}/orders"
+
+    since_order = client.get(url, params={"created_after": order["created_at"]})
+    future = client.get(url, params={"created_after": "2999-01-01T00:00:00+00:00"})
+
+    assert [o["id"] for o in since_order.json()] == [order["id"]]
+    assert future.json() == []

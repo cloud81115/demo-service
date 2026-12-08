@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -21,7 +23,11 @@ def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> C
 
 
 @router.get("/{customer_id}/orders", response_model=list[OrderOut])
-def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> list[Order]:
+def list_customer_orders(
+    customer_id: int,
+    created_after: datetime | None = None,
+    db: Session = Depends(get_db),
+) -> list[Order]:
     if db.get(Customer, customer_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
     stmt = (
@@ -30,4 +36,6 @@ def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> lis
         .options(selectinload(Order.items))
         .order_by(Order.created_at.desc(), Order.id.desc())
     )
+    if created_after is not None:
+        stmt = stmt.where(Order.created_at >= created_after)
     return list(db.scalars(stmt))
