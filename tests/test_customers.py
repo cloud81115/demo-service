@@ -57,3 +57,13 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_list_customers_respects_page_size(client: TestClient) -> None:
+    for i in range(3):
+        client.post("/customers", json={"name": f"C{i}", "email": f"c{i}@example.com"})
+
+    response = client.get("/customers", params={"page_size": 2})
+
+    assert response.status_code == 200
+    assert len(response.json()) <= 2

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -30,4 +30,15 @@ def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> lis
         .options(selectinload(Order.items))
         .order_by(Order.created_at.desc(), Order.id.desc())
     )
+    return list(db.scalars(stmt))
+
+
+@router.get("", response_model=list[CustomerOut])
+def list_customers(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> list[Customer]:
+    """Customers in signup order. Pages are numbered from 1."""
+    stmt = select(Customer).order_by(Customer.id).offset(page * page_size).limit(page_size)
     return list(db.scalars(stmt))
