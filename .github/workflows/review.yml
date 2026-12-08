@@ -23,8 +23,11 @@ jobs:
           # The PR head, not the merge commit, so line numbers match the PR diff.
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          # run_tests executes the PR's code: do not leave the token in .git/config.
+          persist-credentials: false
 
       - uses: cloud81115/review-bot@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           model: claude-haiku-5-5
+          test-command: uv run --frozen pytest
