@@ -61,6 +61,7 @@ class Order(Base):
     refund_cents: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    shipping_method: Mapped[str] = mapped_column(String(20), default="standard")
 
     customer: Mapped[Customer] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(

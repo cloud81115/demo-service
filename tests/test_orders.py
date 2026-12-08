@@ -118,3 +118,21 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_create_order_with_express_shipping(client: TestClient, customer: dict) -> None:
+    response = client.post(
+        "/orders",
+        json={
+            "customer_id": customer["id"],
+            "items": [{"product_name": "Mouse", "unit_price_cents": 1999, "quantity": 1}],
+            "shipping_method": "express",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["shipping_method"] == "express"
+
+
+def test_shipping_method_defaults_to_standard(order: dict) -> None:
+    assert order["shipping_method"] == "standard"

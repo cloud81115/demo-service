@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,6 +27,7 @@ class OrderItemIn(BaseModel):
 class OrderCreate(BaseModel):
     customer_id: int
     items: list[OrderItemIn] = Field(min_length=1)
+    shipping_method: Literal["standard", "express"] = "standard"
 
 
 class OrderItemOut(BaseModel):
@@ -47,4 +49,5 @@ class OrderOut(BaseModel):
     refund_cents: int | None
     created_at: datetime
     cancelled_at: datetime | None
+    shipping_method: str
     items: list[OrderItemOut]

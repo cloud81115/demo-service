@@ -34,6 +34,7 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)) -> Order:
         customer_id=payload.customer_id,
         items=items,
         total_cents=order_total_cents(items),
+        shipping_method=payload.shipping_method,
     )
     db.add(order)
     db.commit()
