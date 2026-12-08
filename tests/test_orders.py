@@ -118,3 +118,11 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_recent_orders(client: TestClient, order: dict) -> None:
+    response = client.get("/orders/recent")
+
+    assert response.status_code == 200
+    assert response.json()[0]["id"] == order["id"]
+    assert response.json()[0]["customer_name"] == "Alice"
