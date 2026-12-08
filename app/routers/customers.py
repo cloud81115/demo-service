@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Customer, Order
-from app.schemas import CustomerCreate, CustomerOut, OrderOut
+from app.models import Customer, Order, OrderItem
+from app.schemas import CustomerCreate, CustomerOut, CustomerStatsOut, OrderOut
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -31,3 +31,16 @@ def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> lis
         .order_by(Order.created_at.desc(), Order.id.desc())
     )
     return list(db.scalars(stmt))
+
+
+@router.get("/{customer_id}/stats", response_model=CustomerStatsOut)
+def customer_stats(customer_id: int, db: Session = Depends(get_db)) -> CustomerStatsOut:
+    if db.get(Customer, customer_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
+    stmt = (
+        select(func.count(Order.id), func.coalesce(func.sum(OrderItem.quantity), 0))
+        .join(OrderItem, OrderItem.order_id == Order.id)
+        .where(Order.customer_id == customer_id)
+    )
+    order_count, items_bought = db.execute(stmt).one()
+    return CustomerStatsOut(order_count=order_count, items_bought=items_bought)

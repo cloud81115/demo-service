@@ -48,3 +48,8 @@ class OrderOut(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     items: list[OrderItemOut]
+
+
+class CustomerStatsOut(BaseModel):
+    order_count: int
+    items_bought: int

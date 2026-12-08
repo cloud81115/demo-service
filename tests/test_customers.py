@@ -57,3 +57,22 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_customer_stats(client: TestClient, customer: dict) -> None:
+    client.post(
+        "/orders",
+        json={
+            "customer_id": customer["id"],
+            "items": [{"product_name": "Cable", "unit_price_cents": 500, "quantity": 3}],
+        },
+    )
+
+    response = client.get(f"/customers/{customer['id']}/stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"order_count": 1, "items_bought": 3}
+
+
+def test_customer_stats_unknown_customer(client: TestClient) -> None:
+    assert client.get("/customers/999/stats").status_code == 404
