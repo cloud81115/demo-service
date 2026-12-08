@@ -9,6 +9,13 @@ from app.schemas import CustomerCreate, CustomerOut, OrderOut
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
+def _get_customer_or_404(db: Session, customer_id: int) -> Customer:
+    customer = db.get(Customer, customer_id)
+    if customer is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
+    return customer
+
+
 @router.post("", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
 def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> Customer:
     existing = db.scalar(select(Customer).where(Customer.email == payload.email))
@@ -22,8 +29,7 @@ def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> C
 
 @router.get("/{customer_id}/orders", response_model=list[OrderOut])
 def list_customer_orders(customer_id: int, db: Session = Depends(get_db)) -> list[Order]:
-    if db.get(Customer, customer_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
+    _get_customer_or_404(db, customer_id)
     stmt = (
         select(Order)
         .where(Order.customer_id == customer_id)
