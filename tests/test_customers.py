@@ -57,3 +57,12 @@ def test_list_customer_orders_unknown_customer(client: TestClient) -> None:
     response = client.get("/customers/999/orders")
 
     assert response.status_code == 404
+
+
+def test_search_customers(client: TestClient, customer: dict) -> None:
+    client.post("/customers", json={"name": "Bob", "email": "bob@example.com"})
+
+    response = client.get("/customers/search", params={"q": "ali"})
+
+    assert response.status_code == 200
+    assert [c["email"] for c in response.json()] == ["alice@example.com"]
