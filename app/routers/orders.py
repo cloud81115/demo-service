@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Customer, Order, OrderItem, utc_now
-from app.schemas import OrderCreate, OrderOut
+from app.schemas import BulkCancelIn, OrderCreate, OrderOut
 from app.services import OrderNotCancellable, cancel_order, order_total_cents
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -54,3 +54,30 @@ def cancel(order_id: int, db: Session = Depends(get_db)) -> Order:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     db.commit()
     return order
+
+
+@router.post("/bulk-cancel", response_model=list[OrderOut])
+def bulk_cancel(payload: BulkCancelIn, db: Session = Depends(get_db)) -> list[Order]:
+    """Cancel several orders at once: either all of them are cancelled, or none.
+
+    Repeated ids are treated as one. Orders are returned in id order.
+    """
+    order_ids = set(payload.order_ids)
+    stmt = (
+        select(Order)
+        .where(Order.id.in_(order_ids))
+        .options(selectinload(Order.items))
+        .order_by(Order.id)
+    )
+    orders = list(db.scalars(stmt))
+    if len(orders) != len(order_ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "order not found")
+    now = utc_now()
+    for order in orders:
+        try:
+            cancel_order(order, now=now)
+        except OrderNotCancellable as exc:
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, f"order {order.id}: {exc}") from exc
+    db.commit()
+    return orders
