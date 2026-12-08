@@ -118,3 +118,20 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_update_item_quantity(client: TestClient, order: dict) -> None:
+    item = order["items"][0]
+
+    response = client.patch(
+        f"/orders/{order['id']}/items/{item['id']}", json={"quantity": 5}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["quantity"] == 5
+
+
+def test_update_item_of_another_order(client: TestClient, order: dict) -> None:
+    response = client.patch(f"/orders/{order['id']}/items/999", json={"quantity": 5})
+
+    assert response.status_code == 404
