@@ -118,3 +118,32 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_discount_order(client: TestClient, customer: dict) -> None:
+    order = client.post(
+        "/orders",
+        json={
+            "customer_id": customer["id"],
+            "items": [{"product_name": "Monitor", "unit_price_cents": 10000, "quantity": 1}],
+        },
+    ).json()
+
+    response = client.post(f"/orders/{order['id']}/discount", json={"percent": 10})
+
+    assert response.status_code == 200
+    assert response.json()["total_cents"] == 9000
+
+
+def test_discount_cancelled_order_is_rejected(client: TestClient, order: dict) -> None:
+    client.post(f"/orders/{order['id']}/cancel")
+
+    response = client.post(f"/orders/{order['id']}/discount", json={"percent": 10})
+
+    assert response.status_code == 409
+
+
+def test_discount_percent_out_of_range(client: TestClient, order: dict) -> None:
+    response = client.post(f"/orders/{order['id']}/discount", json={"percent": 150})
+
+    assert response.status_code == 422
