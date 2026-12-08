@@ -25,5 +25,5 @@ uv run pytest
 ## Refund policy
 
 Money is stored as integer cents. Only `paid` orders can be cancelled. Within 24 hours of
-creation the refund is the full total; after that a 10% fee is charged, rounded half-up
-to the nearest cent.
+creation the refund is the full total. Up to 7 days a 10% fee is charged; after 7 days
+the fee is 25%. Fees are rounded half-up to the nearest cent.

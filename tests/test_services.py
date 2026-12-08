@@ -56,3 +56,9 @@ def test_cancel_order_rejects_non_paid(status: str) -> None:
     with pytest.raises(OrderNotCancellable):
         cancel_order(order, now=utc_now())
     assert order.refund_cents is None
+
+
+def test_fee_three_days_after_order() -> None:
+    order = _order(10_000, age=timedelta(days=3))
+
+    assert compute_refund_cents(order, now=utc_now()) == 9_000
