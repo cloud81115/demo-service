@@ -42,10 +42,10 @@ def test_cancel_order_sets_fields() -> None:
     order = _order(10_000, age=timedelta(hours=1))
     now = utc_now()
 
-    cancel_order(order, now=now)
+    refund = cancel_order(order, now=now)
 
     assert order.status == OrderStatus.CANCELLED
-    assert order.refund_cents == 10_000
+    assert refund == 10_000
     assert order.cancelled_at == now
 
 

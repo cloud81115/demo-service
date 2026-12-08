@@ -27,9 +27,14 @@ def compute_refund_cents(order: Order, now: datetime) -> int:
     return order.total_cents - fee_cents
 
 
-def cancel_order(order: Order, now: datetime) -> None:
+def cancel_order(order: Order, now: datetime) -> int:
+    """Cancel a paid order and return the amount to refund.
+
+    The refund is returned rather than stored so the caller can hand it to the payment
+    provider before recording it.
+    """
     if order.status != OrderStatus.PAID:
         raise OrderNotCancellable(f"order in status '{order.status}' cannot be cancelled")
-    order.refund_cents = compute_refund_cents(order, now)
     order.status = OrderStatus.CANCELLED
     order.cancelled_at = now
+    return compute_refund_cents(order, now)
