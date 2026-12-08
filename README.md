@@ -12,6 +12,23 @@ uv run uvicorn app.main:app --reload
 uv run pytest
 ```
 
+## Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./demo.db` | SQLAlchemy database URL |
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `app/models.py` | SQLAlchemy models: `Customer`, `Order`, `OrderItem` |
+| `app/schemas.py` | Pydantic request and response models |
+| `app/services.py` | Business rules (order totals, refunds), free of HTTP concerns |
+| `app/routers/` | FastAPI routers, one per resource |
+| `migrations/` | Alembic migrations |
+| `tests/` | pytest suite; uses an in-memory SQLite database per test |
+
 ## API
 
 | Method | Path | Description |
@@ -21,6 +38,12 @@ uv run pytest
 | GET | `/orders/{id}` | Get an order with its items |
 | GET | `/customers/{id}/orders` | List a customer's orders, newest first |
 | POST | `/orders/{id}/cancel` | Cancel a paid order and compute the refund |
+
+## Testing
+
+Each test gets a fresh in-memory SQLite database (see `tests/conftest.py`), so tests are
+independent and need no setup. `tests/test_migrations.py` checks that the Alembic
+migrations produce exactly the schema the models describe.
 
 ## Refund policy
 
