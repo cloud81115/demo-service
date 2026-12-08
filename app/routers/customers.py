@@ -1,10 +1,15 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Customer, Order
 from app.schemas import CustomerCreate, CustomerOut, OrderOut
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -16,7 +21,12 @@ def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)) -> C
         raise HTTPException(status.HTTP_409_CONFLICT, "email already registered")
     customer = Customer(name=payload.name, email=payload.email)
     db.add(customer)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two signups with the same email can both pass the check above.
+        db.rollback()
+        log.warning("concurrent signup for %s", payload.email)
     return customer
 
 
