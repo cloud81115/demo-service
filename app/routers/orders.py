@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Customer, Order, OrderItem, utc_now
+from app.models import Customer, Order, OrderItem, OrderStatus, utc_now
 from app.schemas import OrderCreate, OrderOut
 from app.services import OrderNotCancellable, cancel_order, order_total_cents
 
@@ -52,5 +52,14 @@ def cancel(order_id: int, db: Session = Depends(get_db)) -> Order:
         cancel_order(order, now=utc_now())
     except OrderNotCancellable as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    db.commit()
+    return order
+
+
+@router.post("/{order_id}/ship", response_model=OrderOut)
+def ship(order_id: int, db: Session = Depends(get_db)) -> Order:
+    """Mark an order as shipped once the warehouse hands it to the carrier."""
+    order = _get_order_or_404(db, order_id)
+    order.status = OrderStatus.SHIPPED
     db.commit()
     return order
