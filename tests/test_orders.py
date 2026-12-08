@@ -118,3 +118,10 @@ def test_cancel_order_not_found(client: TestClient) -> None:
     response = client.post("/orders/999/cancel")
 
     assert response.status_code == 404
+
+
+def test_bulk_cancel(client: TestClient, order: dict) -> None:
+    response = client.post("/orders/bulk-cancel", json={"order_ids": [order["id"]]})
+
+    assert response.status_code == 200
+    assert [o["status"] for o in response.json()] == ["cancelled"]

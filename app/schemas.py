@@ -48,3 +48,7 @@ class OrderOut(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     items: list[OrderItemOut]
+
+
+class BulkCancelIn(BaseModel):
+    order_ids: list[int] = Field(min_length=1, max_length=100)

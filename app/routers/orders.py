@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Customer, Order, OrderItem, utc_now
-from app.schemas import OrderCreate, OrderOut
+from app.schemas import BulkCancelIn, OrderCreate, OrderOut
 from app.services import OrderNotCancellable, cancel_order, order_total_cents
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -54,3 +54,18 @@ def cancel(order_id: int, db: Session = Depends(get_db)) -> Order:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     db.commit()
     return order
+
+
+@router.post("/bulk-cancel", response_model=list[OrderOut])
+def bulk_cancel(payload: BulkCancelIn, db: Session = Depends(get_db)) -> list[Order]:
+    """Cancel several orders at once: either all of them are cancelled, or none."""
+    now = utc_now()
+    orders = [_get_order_or_404(db, order_id) for order_id in payload.order_ids]
+    for order in orders:
+        try:
+            cancel_order(order, now=now)
+        except OrderNotCancellable as exc:
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, f"order {order.id}: {exc}") from exc
+    db.commit()
+    return orders
